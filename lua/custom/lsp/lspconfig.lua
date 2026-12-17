@@ -11,11 +11,26 @@ vim.api.nvim_create_autocmd('LspAttach', {
         vim.keymap.set('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<cr>', opts)
         vim.keymap.set('n', 'gD', '<cmd>lua vim.lsp.buf.declaration()<cr>', opts)
         vim.keymap.set('n', 'gi', '<cmd>lua vim.lsp.buf.implementation()<cr>', opts)
-vim.keymap.set('n', 'go', '<cmd>lua vim.lsp.buf.type_definition()<cr>', opts)
+        vim.keymap.set('n', 'go', '<cmd>lua vim.lsp.buf.type_definition()<cr>', opts)
         vim.keymap.set('n', 'gr', '<cmd>lua vim.lsp.buf.references()<cr>', opts)
         vim.keymap.set('n', 'gs', '<cmd>lua vim.lsp.buf.signature_help()<cr>', opts)
         vim.keymap.set('n', '<F2>', '<cmd>lua vim.lsp.buf.rename()<cr>', opts)
-        vim.keymap.set({'n', 'x'}, '<F3>', '<cmd>lua vim.lsp.buf.format({async = true})<cr>', opts)
+        --        vim.keymap.set({'n', 'x'}, '<F3>', '<cmd>lua vim.lsp.buf.format({async = true})<cr>', opts)
+        -- DENTRO DO LspAttach (Seção 2):
+        local prettier_bin = vim.fn.stdpath("data") .. "/mason/bin/prettier"
+        if vim.bo[event.buf].filetype == "markdown" and vim.fn.executable(prettier_bin) == 1 then
+            vim.keymap.set({ "n", "x" }, "<F3>", function()
+                local view = vim.fn.winsaveview()
+                vim.cmd("silent %!" .. prettier_bin .. " --parser markdown")
+                if vim.v.shell_error ~= 0 then
+                    vim.cmd("undo")
+                    vim.notify("Erro ao formatar Markdown com Prettier", vim.log.levels.ERROR)
+                end
+                vim.fn.winrestview(view)
+            end, opts)
+        else
+            vim.keymap.set({ "n", "x" }, "<F3>", "<cmd>lua vim.lsp.buf.format({async = true})<cr>", opts)
+        end
         vim.keymap.set('n', '<F4>', '<cmd>lua vim.lsp.buf.code_action()<cr>', opts)
 
         -- Integração com o Navic (Barbecue)
@@ -23,7 +38,7 @@ vim.keymap.set('n', 'go', '<cmd>lua vim.lsp.buf.type_definition()<cr>', opts)
         if client and client.server_capabilities.documentSymbolProvider then
             -- Ignora o Spring Boot para evitar o conflito duplo com o jdtls
             if client.name ~= "spring-boot" then
-                -- Usamos 'pcall' (Protected Call) para silenciar silenciosamente 
+                -- Usamos 'pcall' (Protected Call) para silenciar silenciosamente
                 -- qualquer futuro aviso caso dois servidores colidam em outra linguagem
                 pcall(require("nvim-navic").attach, client, event.buf)
             end
@@ -39,7 +54,7 @@ local servers = {
     "pyright", "rust_analyzer", "clangd", "jdtls", "omnisharp",
 }
 
-local tools = { "black", "isort", "flake8" }
+local tools = { "black", "isort", "flake8", "prettier" }
 local debuggers = { "python", "cppdb" }
 
 -- 4. Instalação e Configuração pelo Mason
@@ -91,8 +106,8 @@ require("mason-lspconfig").setup({
                         schemas = {
                             {
                                 url = "file://" .. vim.fn.expand("~/.config/nvim/schemas/fhir.schema.json"),
-                                fileMatch = { 
-                                    "*.fhir.json", 
+                                fileMatch = {
+                                    "*.fhir.json",
                                 }
                             }
                         }

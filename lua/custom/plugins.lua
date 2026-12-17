@@ -16,12 +16,6 @@ vim.opt.rtp:prepend(lazypath)
 
 local plugins = {
     -- CORE & THEME
-    --    { 
-        --        "catppuccin/nvim", 
-        --        name = "catppuccin", 
-        --        priority = 1000, 
-        --        config = function() require("custom.ui.themes.catppuccin") end,
-        --    },
         {
             "navarasu/onedark.nvim",
             priority = 1000, -- make sure to load this before all the other start plugins
@@ -264,13 +258,17 @@ local plugins = {
             cmd = { "PlantumlOpen" },
             keys = {
                 { "<leader>p", "<cmd>PlantumlOpen<cr>", desc = "Preview PlantUML" },
-            }
+            },
+            init = function()
+                -- Força a renderização em PNG para evitar telas brancas do SVG
+                vim.g["plantuml_previewer#save_format"] = "png"
+            end,
         },
         {
             "iamcco/markdown-preview.nvim",
             cmd = { "MarkdownPreviewToggle", "MarkdownPreview", "MarkdownPreviewStop" },
             ft = { "markdown" },
-            build = function() 
+            build = function()
                 -- Força o Lazy a colocar os arquivos na memória ANTES de tentar instalar
                 require("lazy").load({ plugins = { "markdown-preview.nvim" } })
                 vim.fn["mkdp#util#install"]() 
